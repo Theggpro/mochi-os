@@ -37,8 +37,11 @@ L'ISO se construit sous Arch Linux. Trois façons, au choix :
 **A. Sur GitHub (rien à installer sur ton PC)**
 1. Crée un dépôt GitHub et envoie-y ce dossier
 2. Onglet **Actions** → **Construire l'ISO** → **Run workflow**
-3. Environ 10 minutes plus tard, l'ISO est en bas de la page du run, section **Artifacts**
-   (GitHub la livre dans un .zip : décompresse-le pour avoir le .iso)
+3. Environ 10 minutes plus tard, l'ISO est publiée dans **Releases** (colonne de droite du dépôt) :
+   un seul fichier, `mochi-os-installer.iso`, à télécharger directement.
+   Le lien ne change jamais : `https://github.com/<toi>/mochi-os/releases/latest/download/mochi-os-installer.iso`
+
+Chaque envoi sur la branche `main` reconstruit l'ISO et remplace la précédente.
 
 **B. Sur un de tes PC sous Arch Linux**
 ```bash

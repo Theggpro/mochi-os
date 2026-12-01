@@ -1,19 +1,21 @@
-# Construit l'ISO de Mochi OS sur les serveurs de GitHub.
-# Onglet « Actions » → « Construire l'ISO » → « Run workflow ».
-# L'ISO est ensuite téléchargeable en bas de la page du run (section Artifacts).
+# Construit l'ISO de Mochi OS sur les serveurs de GitHub, puis la publie
+# dans la Release « latest » : un seul fichier .iso, téléchargeable directement.
+# Lien fixe : https://github.com/<toi>/mochi-os/releases/latest/download/mochi-os-installer.iso
 name: Construire l'ISO
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    tags: ["v*"]
     paths-ignore: ["README.md", "preview.html"]
 
 # Un nouvel envoi annule la construction précédente encore en cours
 concurrency:
   group: iso-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: write   # pour publier la Release
 
 jobs:
   iso:
@@ -35,20 +37,32 @@ jobs:
             -e MOCHI_WORK=/build/work -e MOCHI_OUT=/mochi/out \
             archlinux:latest bash /mochi/build.sh
 
-      - name: Publier l'ISO
-        uses: actions/upload-artifact@v4
-        with:
-          name: mochi-os-iso
-          path: |
-            out/*.iso
-            out/*.sha256
-          compression-level: 0
-          retention-days: 14
+      - name: Publier l'ISO (Release « latest »)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          iso="$(ls out/mochi-os-installer-*.iso | head -n1)"
+          version="$(basename "$iso" | sed -E 's/^mochi-os-installer-(.*)-x86_64\.iso$/\1/')"
+          sum="$(sha256sum "$iso" | cut -d' ' -f1)"
+          size="$(du -h "$iso" | cut -f1)"
+          sudo mv "$iso" out/mochi-os-installer.iso
 
-      - name: Attacher l'ISO à la release (pour les tags v*)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            out/*.iso
-            out/*.sha256
+          cat > notes.md <<EOF
+          Installeur Mochi OS, version du ${version}.
+
+          1. Télécharge **mochi-os-installer.iso** ci-dessous (${size})
+          2. Copie-le sur une clé Ventoy (ou grave-le avec Rufus en mode DD / balenaEtcher)
+          3. Démarre le PC sur la clé et choisis **Installer Mochi OS**
+
+          Internet est nécessaire pendant l'installation. Le disque choisi est entièrement effacé.
+
+          SHA-256 : \`${sum}\`
+          EOF
+          sed -i 's/^          //' notes.md
+
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest out/mochi-os-installer.iso \
+            --title "Mochi OS — installeur (${version})" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA" \
+            --latest
