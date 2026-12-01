@@ -18,7 +18,6 @@ airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '15' '-b' '1M'
 file_permissions=(
   ["/etc/shadow"]="0:0:400"
   ["/etc/gshadow"]="0:0:400"
-  ["/etc/sudoers.d/"]="0:0:750"
   ["/etc/sudoers.d/00-mochi-live"]="0:0:440"
   ["/usr/local/bin/mochi-installer"]="0:0:755"
   ["/usr/share/mochi-os/install.sh"]="0:0:755"
