@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Mochi OS — thème
+Exec=/home/mochi/.local/bin/mochi theme --premier-demarrage
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+NoDisplay=true

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Installeur Mochi OS
+Exec=sh -c "sleep 6; kitty --title 'Installeur Mochi OS' sudo /usr/local/bin/mochi-installer"
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+NoDisplay=true

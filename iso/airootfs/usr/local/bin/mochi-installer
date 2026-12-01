@@ -1,0 +1,381 @@
+#!/usr/bin/env bash
+# ╭──────────────────────────────────────────────────────────╮
+# │  mochi-installer — installe Mochi OS sur un disque       │
+# │  ATTENTION : efface entièrement le disque choisi.        │
+# ╰──────────────────────────────────────────────────────────╯
+set -Eeuo pipefail
+
+MOCHI_SRC="/usr/share/mochi-os"
+TARGET="/mnt"
+LOG="/var/log/mochi-installer.log"
+
+# ── Couleurs (gum + texte) ──────────────────────────────────
+PINK="#f5c2e7"; MAUVE="#cba6f7"; RED="#f38ba8"; GREEN="#a6e3a1"; TEXT="#cdd6f4"; GREY="#6c7086"; CRUST="#11111b"
+export GUM_CHOOSE_CURSOR_FOREGROUND="$PINK"   GUM_CHOOSE_SELECTED_FOREGROUND="$PINK"
+export GUM_CHOOSE_HEADER_FOREGROUND="$MAUVE"  GUM_CHOOSE_ITEM_FOREGROUND="$TEXT"
+export GUM_INPUT_CURSOR_FOREGROUND="$PINK"    GUM_INPUT_PROMPT_FOREGROUND="$PINK"
+export GUM_INPUT_HEADER_FOREGROUND="$MAUVE"   GUM_INPUT_PLACEHOLDER_FOREGROUND="$GREY"
+export GUM_CONFIRM_PROMPT_FOREGROUND="$MAUVE" GUM_CONFIRM_SELECTED_BACKGROUND="$PINK"
+export GUM_CONFIRM_SELECTED_FOREGROUND="$CRUST" GUM_CONFIRM_UNSELECTED_FOREGROUND="$TEXT"
+export GUM_FILTER_INDICATOR_FOREGROUND="$PINK" GUM_FILTER_MATCH_FOREGROUND="$PINK"
+export GUM_FILTER_HEADER_FOREGROUND="$MAUVE"  GUM_FILTER_PROMPT_FOREGROUND="$PINK"
+export GUM_SPIN_SPINNER_FOREGROUND="$PINK"    GUM_SPIN_SPINNER="dot"
+
+title() { gum style --foreground "$MAUVE" --bold --margin "1 0 0 0" "── $* ──"; }
+info()  { gum style --foreground "$TEXT" "  $*"; }
+good()  { gum style --foreground "$GREEN" "  ✓ $*"; }
+bad()   { gum style --foreground "$RED" "  ✗ $*"; }
+
+fail() {
+  bad "$*"
+  info "Le journal complet est dans $LOG"
+  gum input --placeholder "Appuie sur Entrée pour fermer" >/dev/null || true
+  exit 1
+}
+trap 'fail "Oups, l installation a coincé (ligne $LINENO)."' ERR
+
+# Lance une commande longue : sortie visible à l'écran ET dans le journal
+logrun() { "$@" 2>&1 | tee -a "$LOG"; }
+
+mochi_banner() {
+  gum style --foreground "$PINK" --border rounded --border-foreground "$PINK" \
+    --padding "1 4" --margin "1 2" --align center \
+    "   .-~~~~~~~~~~-.   " \
+    " .'              '. " \
+    "/    ●        ●    \\" \
+    "|   ~~    ω     ~~  |" \
+    "\\                  /" \
+    " '-..__________..-' " \
+    "" \
+    "installeur  m o c h i   o s"
+}
+
+# ── Étapes ──────────────────────────────────────────────────
+welcome() {
+  clear
+  mochi_banner
+  info "Cet assistant installe Mochi OS sur un disque de ce PC."
+  info "Ça prend 20 à 40 minutes selon ta connexion internet."
+  echo
+  gum confirm "On commence l'installation ?" --affirmative "C'est parti" --negative "Plus tard" || {
+    info "Pas de souci ! Relance l'installeur depuis l'icône du bureau quand tu veux."
+    sleep 2; exit 0
+  }
+}
+
+check_boot_mode() {
+  if [[ -d /sys/firmware/efi/efivars ]]; then BOOT_MODE="uefi"; else BOOT_MODE="bios"; fi
+}
+
+check_network() {
+  title "Connexion internet"
+  until curl -fsS --max-time 8 -o /dev/null https://archlinux.org; do
+    bad "Pas d'internet."
+    info "Branche un câble réseau, ou connecte-toi au wifi avec l'icône réseau en bas à droite."
+    gum confirm "Réessayer ?" --affirmative "Réessayer" --negative "Quitter" || exit 1
+  done
+  good "Internet OK"
+}
+
+# Le disque sur lequel tourne la clé USB live (à ne surtout pas proposer)
+live_disk() {
+  local src
+  src="$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null || true)"
+  # Remonte l'arbre (partition, /dev/mapper/ventoy, loop…) jusqu'au vrai disque
+  [[ -n "$src" ]] && lsblk -nsro NAME,TYPE "$src" 2>/dev/null | awk '$2=="disk"{print $1; exit}'
+  return 0
+}
+
+pick_disk() {
+  title "Disque"
+  local live options=() line name
+  live="$(live_disk)"
+  while read -r line; do
+    name="$(awk '{print $1}' <<<"$line")"
+    [[ -n "$live" && "$name" == "/dev/$live" ]] && continue
+    options+=("$line")
+  done < <(lsblk -dpn -o NAME,SIZE,TRAN,MODEL -e 7,11 | grep -Ev '^/dev/(zram|loop|sr|fd)')
+
+  (( ${#options[@]} )) || fail "Aucun disque trouvé où installer Mochi OS."
+  local choice
+  info "Repère ton disque grâce à sa taille et son type (nvme / sata = disque interne, usb = clé ou disque externe)."
+  choice="$(gum choose --header "Sur quel disque installer Mochi OS ? (il sera ENTIÈREMENT effacé)" "${options[@]}")"
+  DISK="$(awk '{print $1}' <<<"$choice")"
+  DISK_LABEL="$choice"
+  # Partitions déjà présentes sur ce disque, pour prévenir
+  local parts
+  parts="$(lsblk -pln -o NAME,FSTYPE,SIZE,LABEL "$DISK" | tail -n +2 || true)"
+  if [[ -n "$parts" ]]; then
+    gum style --foreground "$RED" --margin "1 2" "Ce disque contient déjà des données :" "$parts"
+  fi
+}
+
+ask_account() {
+  title "Ton compte"
+  while true; do
+    USERNAME="$(gum input --header "Nom d'utilisateur (minuscules, sans espace)" --placeholder "ex : lea")"
+    [[ "$USERNAME" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] && [[ "$USERNAME" != root ]] && break
+    bad "Seulement des lettres minuscules, chiffres, - et _ (et pas « root »)."
+  done
+  while true; do
+    PASSWORD="$(gum input --password --header "Mot de passe")"
+    local again
+    again="$(gum input --password --header "Encore une fois, pour vérifier")"
+    [[ -n "$PASSWORD" && "$PASSWORD" == "$again" ]] && break
+    bad "Les mots de passe sont vides ou différents, on recommence."
+  done
+  while true; do
+    HOSTNAME_NEW="$(gum input --header "Nom du PC" --value "mochi-pc")"
+    [[ "$HOSTNAME_NEW" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$ ]] && break
+    bad "Lettres, chiffres et tirets seulement."
+  done
+}
+
+ask_region() {
+  title "Clavier et fuseau horaire"
+  local kb
+  kb="$(gum choose --header "Disposition du clavier" \
+        "fr — AZERTY français" "be — AZERTY belge" "ch — Suisse romande" "ca — Québec" "us — QWERTY")"
+  case "${kb%% *}" in
+    fr) KEYMAP="fr";        XKB_LAYOUT="fr"; XKB_VARIANT="" ;;
+    be) KEYMAP="be-latin1"; XKB_LAYOUT="be"; XKB_VARIANT="" ;;
+    ch) KEYMAP="fr_CH";     XKB_LAYOUT="ch"; XKB_VARIANT="fr" ;;
+    ca) KEYMAP="cf";        XKB_LAYOUT="ca"; XKB_VARIANT="" ;;
+    *)  KEYMAP="us";        XKB_LAYOUT="us"; XKB_VARIANT="" ;;
+  esac
+  TIMEZONE="$(gum choose --header "Fuseau horaire" \
+        "Europe/Paris" "Europe/Brussels" "Europe/Zurich" "America/Montreal" "Autre…")"
+  if [[ "$TIMEZONE" == "Autre…" ]]; then
+    TIMEZONE="$(timedatectl list-timezones | gum filter --header "Cherche ta ville")"
+  fi
+}
+
+ask_extras() {
+  title "Logiciels"
+  local picks
+  local g="Gaming (Steam · Lutris · Heroic · MangoHud)" d="Dev (VS Code · Docker · Rust · Node)"
+  picks="$(gum choose --no-limit --header "Qu'est-ce qu'on installe en plus ? (Espace pour cocher, Entrée pour valider)"           --selected "$g,$d" "$g" "$d" || true)"
+  WANT_GAMING=0; WANT_DEV=0
+  grep -q '^Gaming' <<<"$picks" && WANT_GAMING=1
+  grep -q '^Dev' <<<"$picks" && WANT_DEV=1
+  return 0
+}
+
+confirm_all() {
+  title "Récapitulatif"
+  local extras=()
+  (( WANT_GAMING )) && extras+=("gaming")
+  (( WANT_DEV )) && extras+=("dev")
+  gum style --border rounded --border-foreground "$MAUVE" --padding "1 2" --margin "0 2" \
+    "Disque      : $DISK_LABEL" \
+    "Démarrage   : ${BOOT_MODE^^}" \
+    "Utilisateur : $USERNAME" \
+    "Nom du PC   : $HOSTNAME_NEW" \
+    "Clavier     : $XKB_LAYOUT${XKB_VARIANT:+ ($XKB_VARIANT)}" \
+    "Fuseau      : $TIMEZONE" \
+    "En plus     : ${extras[*]:-rien}"
+  gum style --foreground "$RED" --bold --margin "1 2" \
+    "⚠  TOUT ce qui se trouve sur $DISK va être effacé, définitivement."
+  local word
+  word="$(gum input --header "Pour confirmer, tape EFFACER (en majuscules)" --placeholder "EFFACER")"
+  [[ "$word" == "EFFACER" ]] || { info "Annulé, rien n'a été touché."; sleep 2; exit 0; }
+}
+
+part_path() { # /dev/sda + 1 → /dev/sda1 ; /dev/nvme0n1 + 1 → /dev/nvme0n1p1
+  if [[ "$1" =~ [0-9]$ ]]; then echo "${1}p$2"; else echo "${1}$2"; fi
+}
+
+partition_disk() {
+  title "Préparation du disque"
+  umount -R "$TARGET" 2>/dev/null || true
+  # Démonte et libère tout ce qui utilise ce disque
+  local p
+  for p in $(lsblk -pln -o NAME "$DISK" | tail -n +2); do
+    umount "$p" 2>/dev/null || true
+    swapoff "$p" 2>/dev/null || true
+  done
+  logrun wipefs -af "$DISK"
+  logrun sgdisk --zap-all "$DISK"
+  if [[ "$BOOT_MODE" == uefi ]]; then
+    logrun sgdisk -n1:0:+1G -t1:ef00 -c1:EFI -n2:0:0 -t2:8304 -c2:mochi "$DISK"
+  else
+    logrun sgdisk -n1:0:+1M -t1:ef02 -c1:BIOS -n2:0:0 -t2:8304 -c2:mochi "$DISK"
+  fi
+  partprobe "$DISK" 2>/dev/null || true
+  udevadm settle
+  sleep 1
+
+  PART_BOOT="$(part_path "$DISK" 1)"
+  PART_ROOT="$(part_path "$DISK" 2)"
+  logrun mkfs.ext4 -F -L mochi "$PART_ROOT"
+  mount "$PART_ROOT" "$TARGET"
+  if [[ "$BOOT_MODE" == uefi ]]; then
+    logrun mkfs.fat -F 32 -n EFI "$PART_BOOT"
+    mount --mkdir "$PART_BOOT" "$TARGET/boot"
+  fi
+  good "Disque prêt"
+}
+
+install_base() {
+  title "Installation du système de base"
+  info "Recherche des miroirs les plus rapides…"
+  gum spin --title "Tri des miroirs" -- \
+    timeout 90 reflector --protocol https --latest 20 --sort rate --save /etc/pacman.d/mirrorlist \
+    || info "(on garde la liste de miroirs par défaut)"
+
+  local pkgs=(base linux linux-firmware amd-ucode intel-ucode sof-firmware
+              sudo nano networkmanager grub zram-generator
+              git base-devel fish curl pciutils man-db)
+  [[ "$BOOT_MODE" == uefi ]] && pkgs+=(efibootmgr)
+  logrun pacstrap -K "$TARGET" "${pkgs[@]}"
+  genfstab -U "$TARGET" >> "$TARGET/etc/fstab"
+  good "Système de base installé"
+}
+
+configure_system() {
+  title "Réglages du système"
+  local T="$TARGET"
+
+  # Langue, clavier, nom
+  sed -i -E 's/^#(fr_FR\.UTF-8 UTF-8)/\1/; s/^#(en_US\.UTF-8 UTF-8)/\1/' "$T/etc/locale.gen"
+  echo "LANG=fr_FR.UTF-8" > "$T/etc/locale.conf"
+  echo "KEYMAP=$KEYMAP" > "$T/etc/vconsole.conf"
+  echo "$HOSTNAME_NEW" > "$T/etc/hostname"
+  cat > "$T/etc/hosts" <<EOF
+127.0.0.1   localhost
+::1         localhost
+127.0.1.1   $HOSTNAME_NEW.localdomain $HOSTNAME_NEW
+EOF
+  mkdir -p "$T/etc/X11/xorg.conf.d"
+  cat > "$T/etc/X11/xorg.conf.d/00-keyboard.conf" <<EOF
+Section "InputClass"
+        Identifier "system-keyboard"
+        MatchIsKeyboard "on"
+        Option "XkbLayout" "$XKB_LAYOUT"
+        Option "XkbVariant" "$XKB_VARIANT"
+EndSection
+EOF
+  # Swap compressé en RAM (pas besoin de partition swap)
+  cat > "$T/etc/systemd/zram-generator.conf" <<'EOF'
+[zram0]
+zram-size = min(ram / 2, 8192)
+compression-algorithm = zstd
+EOF
+
+  arch-chroot "$T" ln -sf "/usr/share/zoneinfo/$TIMEZONE" /etc/localtime
+  arch-chroot "$T" hwclock --systohc || true
+  logrun arch-chroot "$T" locale-gen
+
+  # Utilisateur
+  arch-chroot "$T" useradd -m -G wheel -s /usr/bin/fish "$USERNAME"
+  printf '%s:%s\n' "$USERNAME" "$PASSWORD" | arch-chroot "$T" chpasswd
+  arch-chroot "$T" passwd -l root >/dev/null
+  echo '%wheel ALL=(ALL:ALL) ALL' > "$T/etc/sudoers.d/10-wheel"
+  chmod 440 "$T/etc/sudoers.d/10-wheel"
+
+  # Clavier dans Plasma
+  mkdir -p "$T/home/$USERNAME/.config"
+  printf '[Layout]\nLayoutList=%s\nVariantList=%s\nUse=true\n' "$XKB_LAYOUT" "$XKB_VARIANT" \
+    > "$T/home/$USERNAME/.config/kxkbrc"
+  arch-chroot "$T" chown -R "$USERNAME:$USERNAME" "/home/$USERNAME/.config"
+
+  # Identité « Mochi OS »
+  mkdir -p "$T/usr/share/mochi-os"
+  cp -a "$MOCHI_SRC/." "$T/usr/share/mochi-os/"
+  rm -f "$T/etc/os-release"
+  cp "$MOCHI_SRC/branding/os-release" "$T/etc/os-release"
+  mkdir -p "$T/etc/pacman.d/hooks"
+  cp "$MOCHI_SRC/branding/mochi-os-release.hook" "$T/etc/pacman.d/hooks/"
+
+  arch-chroot "$T" systemctl enable NetworkManager.service systemd-timesyncd.service
+  good "Système réglé"
+}
+
+install_bootloader() {
+  title "Démarrage (GRUB)"
+  local T="$TARGET"
+  # Fond d'écran et couleurs Mochi dans le menu de démarrage
+  install -Dm644 /usr/share/wallpapers/mochi/mochi-1080.png "$T/boot/grub/mochi.png"
+  sed -i -E \
+    -e 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Mochi OS"/' \
+    -e 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=3/' \
+    -e 's|^#?GRUB_BACKGROUND=.*|GRUB_BACKGROUND="/boot/grub/mochi.png"|' \
+    -e 's/^#?GRUB_COLOR_NORMAL=.*/GRUB_COLOR_NORMAL="light-gray\/black"/' \
+    -e 's/^#?GRUB_COLOR_HIGHLIGHT=.*/GRUB_COLOR_HIGHLIGHT="light-magenta\/black"/' \
+    "$T/etc/default/grub"
+  grep -q '^GRUB_BACKGROUND=' "$T/etc/default/grub" || echo 'GRUB_BACKGROUND="/boot/grub/mochi.png"' >> "$T/etc/default/grub"
+  grep -q '^GRUB_COLOR_NORMAL=' "$T/etc/default/grub" || echo 'GRUB_COLOR_NORMAL="light-gray/black"' >> "$T/etc/default/grub"
+  grep -q '^GRUB_COLOR_HIGHLIGHT=' "$T/etc/default/grub" || echo 'GRUB_COLOR_HIGHLIGHT="light-magenta/black"' >> "$T/etc/default/grub"
+
+  if [[ "$BOOT_MODE" == uefi ]]; then
+    logrun arch-chroot "$T" grub-install --target=x86_64-efi --efi-directory=/boot --bootloader-id=MochiOS
+    # Copie de secours dans le chemin par défaut : certains PC ignorent les entrées UEFI
+    logrun arch-chroot "$T" grub-install --target=x86_64-efi --efi-directory=/boot --removable
+  else
+    logrun arch-chroot "$T" grub-install --target=i386-pc "$DISK"
+  fi
+  logrun arch-chroot "$T" grub-mkconfig -o /boot/grub/grub.cfg
+  good "GRUB installé"
+}
+
+install_mochi() {
+  title "Bureau Mochi, pilotes et logiciels"
+  info "C'est l'étape la plus longue : va te faire un chocolat chaud ☕"
+  local T="$TARGET" flags=(-y)
+  (( WANT_GAMING )) || flags+=(--sans-gaming)
+  (( WANT_DEV )) || flags+=(--sans-dev)
+
+  mkdir -p "$T/opt"
+  cp -a "$MOCHI_SRC" "$T/opt/mochi-os"
+  arch-chroot "$T" chown -R "$USERNAME:$USERNAME" /opt/mochi-os
+  # sudo sans mot de passe, le temps de l'installation seulement
+  echo "$USERNAME ALL=(ALL:ALL) NOPASSWD: ALL" > "$T/etc/sudoers.d/99-mochi-installer"
+  chmod 440 "$T/etc/sudoers.d/99-mochi-installer"
+
+  local ok=1
+  arch-chroot "$T" su - "$USERNAME" -c "/opt/mochi-os/install.sh ${flags[*]}" 2>&1 | tee -a "$LOG" || ok=0
+  rm -f "$T/etc/sudoers.d/99-mochi-installer"
+
+  if (( ok )); then
+    good "Mochi OS est installé"
+  else
+    bad "Une partie des logiciels n'a pas pu s'installer."
+    info "Le système démarre quand même. Après le redémarrage, ouvre un terminal et lance :"
+    info "    /opt/mochi-os/install.sh"
+    INSTALL_PARTIAL=1
+  fi
+}
+
+finish() {
+  cp "$LOG" "$TARGET/var/log/mochi-installer.log" 2>/dev/null || true
+  sync
+  umount -R "$TARGET" 2>/dev/null || true
+  echo
+  gum style --foreground "$PINK" --border rounded --border-foreground "$PINK" --padding "1 4" --margin "1 2" --align center \
+    "✿ Mochi OS est installé ✿" "" "Retire la clé USB, puis redémarre." "Bienvenue à la maison 🍡"
+  if gum confirm "Redémarrer maintenant ?" --affirmative "Redémarrer" --negative "Plus tard"; then
+    systemctl reboot
+  fi
+}
+
+main() {
+  if (( EUID != 0 )); then exec sudo "$0" "$@"; fi
+  : > "$LOG"
+  INSTALL_PARTIAL=0
+  welcome
+  check_boot_mode
+  check_network
+  pick_disk
+  ask_account
+  ask_region
+  ask_extras
+  confirm_all
+  partition_disk
+  install_base
+  configure_system
+  install_bootloader
+  install_mochi
+  finish
+}
+
+main "$@"

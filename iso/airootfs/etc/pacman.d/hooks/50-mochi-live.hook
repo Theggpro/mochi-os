@@ -1,0 +1,13 @@
+# remove from airootfs!
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = sddm
+
+[Action]
+Description = Mochi OS : réglages de la session live...
+When = PostTransaction
+Depends = systemd
+Depends = bash
+Exec = /usr/bin/bash /etc/pacman.d/hooks/50-mochi-live.sh

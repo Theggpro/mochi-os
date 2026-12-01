@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mochi OS — aperçu du bureau</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --base:#1e1e2e; --mantle:#181825; --crust:#11111b;
+    --s0:#313244; --s1:#45475a; --s2:#585b70; --ov0:#6c7086; --ov1:#7f849c;
+    --text:#cdd6f4; --sub:#a6adc8;
+    --pink:#f5c2e7; --mauve:#cba6f7; --red:#f38ba8; --peach:#fab387;
+    --yellow:#f9e2af; --green:#a6e3a1; --teal:#94e2d5; --blue:#89b4fa; --lav:#b4befe;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0b0b12;color:var(--text);font-family:Inter,"Segoe UI",system-ui,sans-serif;
+       min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px}
+  .caption{color:var(--ov1);font-size:14px;letter-spacing:.04em}
+  .caption b{color:var(--pink);font-weight:600}
+
+  .screen{position:relative;width:min(100%,1280px);aspect-ratio:16/9;border-radius:14px;overflow:hidden;
+          container-type:inline-size;box-shadow:0 30px 80px #000a, 0 0 0 1px #ffffff10}
+  .wall, .wall svg{position:absolute;inset:0;width:100%;height:100%}
+
+  /* ── fenêtre kitty ── */
+  .win{position:absolute;left:3.5cqw;top:4cqw;width:38.5cqw;border-radius:.8cqw;overflow:hidden;
+       background:rgba(30,30,46,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+       box-shadow:0 1.6cqw 4cqw #0008, 0 0 0 1px #f5c2e733}
+  .titlebar{height:2.4cqw;background:var(--crust);display:flex;align-items:center;justify-content:space-between;
+            padding:0 .9cqw;font-size:.95cqw;color:var(--sub)}
+  .titlebar .t{display:flex;align-items:center;gap:.5cqw}
+  .titlebar .dots{display:flex;gap:.55cqw}
+  .titlebar .dots i{width:.9cqw;height:.9cqw;border-radius:50%;display:block}
+  .term{padding:1.2cqw 1.4cqw 1.4cqw;font-family:"JetBrains Mono","Cascadia Code",Consolas,monospace;
+        font-size:.86cqw;line-height:1.45;white-space:pre}
+  .prompt{display:flex;align-items:center;height:1.7cqw}
+  .pill{display:inline-flex;align-items:center;height:1.55cqw;padding:0 .7cqw;color:var(--crust);font-weight:600}
+  .pill.first{border-radius:1cqw 0 0 1cqw}
+  .pill.last{border-radius:0 1cqw 1cqw 0}
+  .caret{color:var(--pink);font-weight:700}
+  .cursor{display:inline-block;width:.12cqw;height:1.2cqw;background:var(--pink);vertical-align:middle;animation:blink 1.2s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .ff{display:flex;gap:2.2cqw;margin:.9cqw 0 1cqw}
+  .logo{color:var(--pink)}
+  .logo .e{color:var(--text)} .logo .b{color:var(--red)}
+  .k{color:var(--pink)} .d{color:var(--ov0)}
+  .sw{display:inline-block;width:1.1cqw;height:1.1cqw;border-radius:50%;margin-right:.35cqw;vertical-align:middle}
+
+  /* ── widget horloge ── */
+  .clock{position:absolute;right:5cqw;top:5cqw;text-align:right}
+  .clock .h{font-size:6.4cqw;font-weight:300;letter-spacing:-.15cqw;color:var(--text);line-height:1}
+  .clock .h b{color:var(--pink);font-weight:300}
+  .clock .date{font-size:1.25cqw;color:var(--sub);margin-top:.5cqw}
+  .clock .meteo{font-size:1.1cqw;color:var(--mauve);margin-top:.3cqw}
+
+  /* ── lecteur musique ── */
+  .music{position:absolute;right:5cqw;top:17cqw;width:21cqw;padding:1cqw;border-radius:.9cqw;
+         background:rgba(17,17,27,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+         display:flex;gap:.9cqw;align-items:center;box-shadow:0 0 0 1px #cba6f722}
+  .cover{width:4cqw;height:4cqw;border-radius:.6cqw;flex:none;
+         background:linear-gradient(135deg,var(--pink),var(--mauve) 60%,var(--blue))}
+  .music .t1{font-size:1.05cqw;font-weight:600}
+  .music .t2{font-size:.9cqw;color:var(--ov1)}
+  .bar{height:.3cqw;border-radius:1cqw;background:var(--s1);margin-top:.6cqw;overflow:hidden}
+  .bar i{display:block;height:100%;width:42%;background:var(--pink);border-radius:1cqw}
+
+  /* ── notification ── */
+  .toast{position:absolute;right:1.6cqw;bottom:5.4cqw;width:23cqw;padding:.9cqw 1cqw;border-radius:.9cqw;
+         background:rgba(24,24,37,.92);display:flex;gap:.8cqw;align-items:center;
+         box-shadow:0 1cqw 3cqw #0007, inset 0 0 0 1px #f5c2e744}
+  .toast svg{width:2.8cqw;height:2.8cqw;flex:none}
+  .toast .t1{font-size:1cqw;font-weight:600;color:var(--pink)}
+  .toast .t2{font-size:.9cqw;color:var(--sub)}
+
+  /* ── panneau flottant ── */
+  .panel{position:absolute;left:50%;transform:translateX(-50%);bottom:1cqw;height:3.4cqw;width:96%;
+         border-radius:1cqw;background:rgba(17,17,27,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+         display:flex;align-items:center;justify-content:space-between;padding:0 .8cqw;box-shadow:0 .6cqw 2cqw #0006}
+  .apps{display:flex;gap:.45cqw;align-items:center}
+  .app{width:2.5cqw;height:2.5cqw;border-radius:.6cqw;display:grid;place-items:center;font-size:1.25cqw;position:relative}
+  .app.active::after{content:"";position:absolute;bottom:-.35cqw;width:1cqw;height:.22cqw;border-radius:1cqw;background:var(--pink)}
+  .app.launcher svg{width:2.3cqw;height:2.3cqw}
+  .app.c1{background:#f5c2e722;color:var(--pink)}
+  .app.c2{background:#89b4fa22;color:var(--blue)}
+  .app.c3{background:#a6e3a122;color:var(--green)}
+  .app.c4{background:#cba6f722;color:var(--mauve)}
+  .app.c5{background:#fab38722;color:var(--peach)}
+  .app.c6{background:#94e2d522;color:var(--teal)}
+  .sep{width:1px;height:1.8cqw;background:var(--s1);margin:0 .4cqw}
+  .tray{display:flex;align-items:center;gap:1cqw;font-size:1.05cqw;color:var(--sub)}
+  .tray .time{color:var(--text);font-weight:600;text-align:right;line-height:1.15}
+  .tray .time small{display:block;font-weight:400;font-size:.8cqw;color:var(--ov1)}
+</style>
+</head>
+<body>
+  <div class="screen">
+    <div class="wall"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3840 2160" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e1e2e"/>
+      <stop offset="0.65" stop-color="#262338"/>
+      <stop offset="1" stop-color="#2e2640"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="140"/>
+    </filter>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="30"/>
+    </filter>
+    <radialGradient id="mochiPink" cx="0.38" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#fff4fa"/>
+      <stop offset="0.55" stop-color="#fbd9ee"/>
+      <stop offset="1" stop-color="#f5c2e7"/>
+    </radialGradient>
+    <radialGradient id="mochiMauve" cx="0.38" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#f1e6ff"/>
+      <stop offset="1" stop-color="#cba6f7"/>
+    </radialGradient>
+    <radialGradient id="mochiMatcha" cx="0.38" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#e9fbe6"/>
+      <stop offset="1" stop-color="#a6e3a1"/>
+    </radialGradient>
+    <path id="body" d="M -420,60 C -420,-200 -220,-300 0,-300 C 220,-300 420,-200 420,60 C 420,200 260,240 0,240 C -260,240 -420,200 -420,60 Z"/>
+    <g id="sparkle">
+      <path d="M 0,-26 C 4,-6 6,-4 26,0 C 6,4 4,6 0,26 C -4,6 -6,4 -26,0 C -6,-4 -4,-6 0,-26 Z"/>
+    </g>
+  </defs>
+
+  <!-- ciel -->
+  <rect width="3840" height="2160" fill="url(#sky)"/>
+
+  <!-- halos pastel -->
+  <g filter="url(#soft)">
+    <circle cx="640" cy="460" r="560" fill="#f5c2e7" opacity="0.16"/>
+    <circle cx="3260" cy="1760" r="680" fill="#cba6f7" opacity="0.14"/>
+    <circle cx="3300" cy="380" r="320" fill="#fab387" opacity="0.08"/>
+    <circle cx="1920" cy="1350" r="760" fill="#f5c2e7" opacity="0.07"/>
+  </g>
+
+  <!-- petites étoiles -->
+  <g fill="#b4befe">
+    <circle cx="420" cy="1180" r="4" opacity="0.5"/>
+    <circle cx="880" cy="260" r="3" opacity="0.6"/>
+    <circle cx="1240" cy="620" r="5" opacity="0.4"/>
+    <circle cx="1560" cy="210" r="3" opacity="0.5"/>
+    <circle cx="2280" cy="340" r="4" opacity="0.55"/>
+    <circle cx="2620" cy="720" r="3" opacity="0.4"/>
+    <circle cx="2960" cy="1040" r="5" opacity="0.35"/>
+    <circle cx="3520" cy="860" r="3" opacity="0.5"/>
+    <circle cx="3640" cy="1420" r="4" opacity="0.4"/>
+    <circle cx="260" cy="1720" r="3" opacity="0.45"/>
+    <circle cx="760" cy="1940" r="4" opacity="0.3"/>
+    <circle cx="3100" cy="1980" r="3" opacity="0.35"/>
+    <circle cx="1960" cy="520" r="3" opacity="0.45"/>
+    <circle cx="560" cy="820" r="3" opacity="0.35"/>
+  </g>
+  <g fill="#f5c2e7">
+    <use href="#sparkle" transform="translate(1180,380) scale(1.2)" opacity="0.7"/>
+    <use href="#sparkle" transform="translate(2720,520) scale(0.9)" opacity="0.6"/>
+    <use href="#sparkle" transform="translate(3380,1180) scale(1.4)" opacity="0.5"/>
+    <use href="#sparkle" transform="translate(520,1460) scale(1)" opacity="0.5"/>
+  </g>
+  <g fill="#f9e2af">
+    <use href="#sparkle" transform="translate(2420,250) scale(0.7)" opacity="0.6"/>
+    <use href="#sparkle" transform="translate(960,1640) scale(0.8)" opacity="0.4"/>
+  </g>
+
+  <!-- ombres au sol -->
+  <g filter="url(#shadow)" fill="#11111b" opacity="0.55">
+    <ellipse cx="1920" cy="1460" rx="430" ry="50"/>
+    <ellipse cx="1390" cy="1475" rx="210" ry="28"/>
+    <ellipse cx="2450" cy="1475" rx="210" ry="28"/>
+  </g>
+
+  <!-- mochi lavande (gauche) -->
+  <g transform="translate(1390,1352) scale(0.48)">
+    <use href="#body" fill="url(#mochiMauve)"/>
+    <ellipse cx="-170" cy="-150" rx="90" ry="40" fill="#ffffff" opacity="0.45" transform="rotate(-20 -170 -150)"/>
+    <ellipse cx="-110" cy="10" rx="26" ry="32" fill="#313244"/>
+    <ellipse cx="110" cy="10" rx="26" ry="32" fill="#313244"/>
+    <circle cx="-100" cy="-2" r="8" fill="#ffffff"/>
+    <circle cx="120" cy="-2" r="8" fill="#ffffff"/>
+    <ellipse cx="-200" cy="70" rx="55" ry="26" fill="#f38ba8" opacity="0.45"/>
+    <ellipse cx="200" cy="70" rx="55" ry="26" fill="#f38ba8" opacity="0.45"/>
+    <path d="M -20,60 Q 0,80 20,60" stroke="#313244" stroke-width="10" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- mochi matcha (droite) -->
+  <g transform="translate(2450,1352) scale(0.48)">
+    <use href="#body" fill="url(#mochiMatcha)"/>
+    <ellipse cx="-170" cy="-150" rx="90" ry="40" fill="#ffffff" opacity="0.45" transform="rotate(-20 -170 -150)"/>
+    <path d="M -140,10 Q -110,-20 -80,10" stroke="#313244" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <path d="M 80,10 Q 110,-20 140,10" stroke="#313244" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <ellipse cx="-200" cy="70" rx="55" ry="26" fill="#f38ba8" opacity="0.4"/>
+    <ellipse cx="200" cy="70" rx="55" ry="26" fill="#f38ba8" opacity="0.4"/>
+    <path d="M -20,60 Q 0,80 20,60" stroke="#313244" stroke-width="10" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- mochi rose (centre) -->
+  <g transform="translate(1920,1230)">
+    <use href="#body" fill="url(#mochiPink)"/>
+    <ellipse cx="-180" cy="-160" rx="100" ry="44" fill="#ffffff" opacity="0.55" transform="rotate(-20 -180 -160)"/>
+    <ellipse cx="-120" cy="0" rx="28" ry="34" fill="#313244"/>
+    <ellipse cx="120" cy="0" rx="28" ry="34" fill="#313244"/>
+    <circle cx="-110" cy="-12" r="9" fill="#ffffff"/>
+    <circle cx="130" cy="-12" r="9" fill="#ffffff"/>
+    <ellipse cx="-215" cy="66" rx="60" ry="28" fill="#f38ba8" opacity="0.5"/>
+    <ellipse cx="215" cy="66" rx="60" ry="28" fill="#f38ba8" opacity="0.5"/>
+    <path d="M -40,52 Q -20,78 0,52 Q 20,78 40,52" stroke="#313244" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- petite feuille de sakura -->
+    <path d="M 60,-290 C 110,-360 190,-350 210,-300 C 160,-280 100,-270 60,-290 Z" fill="#a6e3a1" opacity="0.9"/>
+    <path d="M 60,-290 C 120,-300 170,-305 210,-300" stroke="#40a02b" stroke-width="4" fill="none" opacity="0.5"/>
+  </g>
+
+  <!-- signature -->
+  <text x="1920" y="1700" text-anchor="middle" font-family="Inter, 'Noto Sans', sans-serif" font-size="64" font-weight="500" letter-spacing="28" fill="#cba6f7" opacity="0.35">mochi</text>
+</svg>
+</div>
+
+    <div class="clock">
+      <div class="h">20<b>:</b>49</div>
+      <div class="date">mardi 1 décembre</div>
+      <div class="meteo">☁ 6° · soirée cozy</div>
+    </div>
+
+    <div class="music">
+      <div class="cover"></div>
+      <div style="flex:1;min-width:0">
+        <div class="t1">lofi pour coder 🍵</div>
+        <div class="t2">playlist · 2:14 / 5:20</div>
+        <div class="bar"><i></i></div>
+      </div>
+    </div>
+
+    <div class="win">
+      <div class="titlebar">
+        <span class="t">🍡 <span>~ : fish — kitty</span></span>
+        <span class="dots"><i style="background:var(--green)"></i><i style="background:var(--yellow)"></i><i style="background:var(--red)"></i></span>
+      </div>
+<div class="term"><div class="prompt"><span class="pill first" style="background:var(--pink)">🍡 toi</span><span class="pill" style="background:var(--mauve)">~</span><span class="pill last" style="background:var(--lav)"> main</span></div><span class="caret">❯</span> mochi info
+<div class="ff"><div class="logo">     .-~~~~~~~~~~-.
+   .'              '.
+  /    <span class="e">●</span>        <span class="e">●</span>    \
+ |   <span class="b">~~</span>    <span class="e">ω</span>     <span class="b">~~</span>   |
+  \                  /
+   '-..__________..-'</div><div><span class="k" style="font-weight:700">mochi os</span> <span class="d">· tout doux, base arch</span>
+<span style="color:var(--s1)">────────────────────────────</span>
+<span class="k">noyau  </span>  6.17.9-arch1-1
+<span class="k">bureau </span>  KDE Plasma 6.5
+<span class="k">shell  </span>  fish 4.1
+<span class="k">term   </span>  kitty
+<span class="k">gpu    </span>  NVIDIA GeForce RTX
+<span class="k">ram    </span>  5.2 GiB / 32 GiB
+<span class="k">paquets</span>  1342 (pacman)
+<span class="k">allumé </span>  2 heures, 13 mins
+
+<span class="sw" style="background:var(--s1)"></span><span class="sw" style="background:var(--red)"></span><span class="sw" style="background:var(--green)"></span><span class="sw" style="background:var(--yellow)"></span><span class="sw" style="background:var(--blue)"></span><span class="sw" style="background:var(--pink)"></span><span class="sw" style="background:var(--teal)"></span><span class="sw" style="background:var(--sub)"></span></div></div><div class="prompt"><span class="pill first" style="background:var(--pink)">🍡 toi</span><span class="pill" style="background:var(--mauve)">~/code</span><span class="pill" style="background:var(--lav)"> main</span><span class="pill last" style="background:var(--teal)"> v24</span></div><span class="caret">❯</span> <span class="cursor"></span></div>
+    </div>
+
+    <div class="toast">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="g" cx="0.38" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#fff4fa"/>
+      <stop offset="0.55" stop-color="#fbd9ee"/>
+      <stop offset="1" stop-color="#f5c2e7"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="64" cy="108" rx="44" ry="6" fill="#11111b" opacity="0.35"/>
+  <path d="M 12,74 C 12,40 36,26 64,26 C 92,26 116,40 116,74 C 116,94 96,102 64,102 C 32,102 12,94 12,74 Z" fill="url(#g)"/>
+  <ellipse cx="38" cy="44" rx="13" ry="6" fill="#ffffff" opacity="0.6" transform="rotate(-20 38 44)"/>
+  <ellipse cx="47" cy="68" rx="4.5" ry="5.5" fill="#313244"/>
+  <ellipse cx="81" cy="68" rx="4.5" ry="5.5" fill="#313244"/>
+  <circle cx="48.5" cy="66" r="1.5" fill="#fff"/>
+  <circle cx="82.5" cy="66" r="1.5" fill="#fff"/>
+  <ellipse cx="34" cy="79" rx="8" ry="4" fill="#f38ba8" opacity="0.55"/>
+  <ellipse cx="94" cy="79" rx="8" ry="4" fill="#f38ba8" opacity="0.55"/>
+  <path d="M 57,77 Q 60.5,81 64,77 Q 67.5,81 71,77" stroke="#313244" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 72,27 C 79,17 91,18 94,25 C 87,28 79,29 72,27 Z" fill="#a6e3a1"/>
+</svg>
+
+      <div>
+        <div class="t1">Bienvenue sur Mochi OS</div>
+        <div class="t2">Ton bureau est tout doux maintenant 🍡</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="apps">
+        <div class="app launcher"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="g" cx="0.38" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#fff4fa"/>
+      <stop offset="0.55" stop-color="#fbd9ee"/>
+      <stop offset="1" stop-color="#f5c2e7"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="64" cy="108" rx="44" ry="6" fill="#11111b" opacity="0.35"/>
+  <path d="M 12,74 C 12,40 36,26 64,26 C 92,26 116,40 116,74 C 116,94 96,102 64,102 C 32,102 12,94 12,74 Z" fill="url(#g)"/>
+  <ellipse cx="38" cy="44" rx="13" ry="6" fill="#ffffff" opacity="0.6" transform="rotate(-20 38 44)"/>
+  <ellipse cx="47" cy="68" rx="4.5" ry="5.5" fill="#313244"/>
+  <ellipse cx="81" cy="68" rx="4.5" ry="5.5" fill="#313244"/>
+  <circle cx="48.5" cy="66" r="1.5" fill="#fff"/>
+  <circle cx="82.5" cy="66" r="1.5" fill="#fff"/>
+  <ellipse cx="34" cy="79" rx="8" ry="4" fill="#f38ba8" opacity="0.55"/>
+  <ellipse cx="94" cy="79" rx="8" ry="4" fill="#f38ba8" opacity="0.55"/>
+  <path d="M 57,77 Q 60.5,81 64,77 Q 67.5,81 71,77" stroke="#313244" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 72,27 C 79,17 91,18 94,25 C 87,28 79,29 72,27 Z" fill="#a6e3a1"/>
+</svg>
+</div>
+        <span class="sep"></span>
+        <div class="app c1 active">&gt;_</div>
+        <div class="app c2">📁</div>
+        <div class="app c3">🎮</div>
+        <div class="app c4">&lt;/&gt;</div>
+        <div class="app c5">🦊</div>
+        <div class="app c6">💬</div>
+      </div>
+      <div class="tray">
+        <span>🎵</span><span>🔊</span><span>📶</span><span>🔋</span>
+        <span class="time">20:49<small>01/12</small></span>
+      </div>
+    </div>
+  </div>
+  <p class="caption">aperçu de <b>Mochi OS</b> · KDE Plasma · Catppuccin Mocha rose</p>
+</body>
+</html>

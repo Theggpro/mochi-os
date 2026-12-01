@@ -1,0 +1,11 @@
+NAME="Mochi OS"
+PRETTY_NAME="Mochi OS"
+ID=mochi
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;245;194;231"
+HOME_URL="https://archlinux.org/"
+DOCUMENTATION_URL="https://wiki.archlinux.org/"
+SUPPORT_URL="https://bbs.archlinux.org/"
+BUG_REPORT_URL="https://gitlab.archlinux.org/groups/archlinux/-/issues"
+LOGO=mochi

@@ -1,0 +1,38 @@
+// ╭──────────────────────────────────────╮
+// │  fastfetch — Mochi OS                │
+// ╰──────────────────────────────────────╯
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "file",
+    "source": "~/.config/fastfetch/mochi.txt",
+    "color": {
+      "1": "38;2;245;194;231",
+      "2": "38;2;205;214;244",
+      "3": "38;2;243;139;168"
+    },
+    "padding": { "top": 1, "left": 1, "right": 3 }
+  },
+  "display": {
+    "separator": "  ",
+    "color": { "keys": "38;2;245;194;231" }
+  },
+  "modules": [
+    {
+      "type": "custom",
+      "format": "{#1;38;2;245;194;231}mochi os{#} {#38;2;108;112;134}· tout doux, base arch{#}"
+    },
+    { "type": "custom", "format": "{#38;2;69;71;90}────────────────────────────{#}" },
+    { "type": "kernel",   "key": "noyau  " },
+    { "type": "de",       "key": "bureau " },
+    { "type": "shell",    "key": "shell  " },
+    { "type": "terminal", "key": "term   " },
+    { "type": "cpu",      "key": "cpu    ", "format": "{name}" },
+    { "type": "gpu",      "key": "gpu    ", "format": "{name}" },
+    { "type": "memory",   "key": "ram    " },
+    { "type": "packages", "key": "paquets" },
+    { "type": "uptime",   "key": "allumé " },
+    "break",
+    { "type": "colors", "symbol": "circle" }
+  ]
+}

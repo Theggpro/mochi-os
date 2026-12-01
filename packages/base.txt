@@ -1,0 +1,55 @@
+# Paquets de base Mochi OS (dépôts officiels Arch)
+# Une entrée par ligne, les # sont des commentaires.
+
+# — Bureau KDE Plasma —
+plasma-meta
+sddm
+dolphin
+ark
+spectacle
+gwenview
+okular
+kate
+kcalc
+partitionmanager
+plasma-systemmonitor
+xdg-desktop-portal-kde
+kde-gtk-config
+breeze-gtk
+qt6-tools
+
+# — Terminal & shell —
+kitty
+fish
+starship
+fastfetch
+eza
+bat
+fzf
+zoxide
+ripgrep
+fd
+btop
+
+# — Thème & polices —
+papirus-icon-theme
+inter-font
+ttf-jetbrains-mono-nerd
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
+librsvg
+
+# — Système —
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+bluez
+bluez-utils
+firefox
+flatpak
+git
+base-devel
+pciutils
+libnotify

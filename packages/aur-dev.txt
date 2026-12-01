@@ -1,0 +1,3 @@
+# Paquets AUR dev
+# (remplace par `code` dans dev.txt si tu préfères la version 100 % open source)
+visual-studio-code-bin

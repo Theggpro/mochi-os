@@ -1,0 +1,115 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+# ╭──────────────────────────────────────╮
+# │  starship — Mochi OS                 │
+# ╰──────────────────────────────────────╯
+# Les icônes sont écrites en échappements \uXXXX (glyphes Nerd Font)
+# pour survivre aux copier-coller.  = bord arrondi gauche,
+#  = bord arrondi droit.
+
+palette = "mochi"
+add_newline = true
+
+format = """
+[](fg:pink)\
+[ 🍡 ](bg:pink fg:crust)\
+$username\
+[](fg:pink bg:mauve)\
+$directory\
+[](fg:mauve bg:lavender)\
+$git_branch\
+$git_status\
+[](fg:lavender bg:teal)\
+$nodejs\
+$python\
+$rust\
+$golang\
+$docker_context\
+[](fg:teal bg:surface0)\
+$cmd_duration\
+[ ](fg:surface0)\
+$line_break\
+$character"""
+
+[palettes.mochi]
+rosewater = "#f5e0dc"
+pink      = "#f5c2e7"
+mauve     = "#cba6f7"
+red       = "#f38ba8"
+peach     = "#fab387"
+yellow    = "#f9e2af"
+green     = "#a6e3a1"
+teal      = "#94e2d5"
+blue      = "#89b4fa"
+lavender  = "#b4befe"
+text      = "#cdd6f4"
+overlay0  = "#6c7086"
+surface0  = "#313244"
+base      = "#1e1e2e"
+crust     = "#11111b"
+
+[username]
+show_always = true
+style_user  = "bg:pink fg:crust bold"
+style_root  = "bg:pink fg:red bold"
+format      = "[$user ]($style)"
+
+[directory]
+style             = "bg:mauve fg:crust"
+format            = "[ $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[directory.substitutions]
+"Documents"       = "\U000F0219 "
+"Téléchargements" = " "
+"Downloads"       = " "
+"Musique"         = " "
+"Music"           = " "
+"Images"          = " "
+"Pictures"        = " "
+"code"            = " "
+
+[git_branch]
+symbol = ""
+style  = "bg:lavender fg:crust"
+format = "[ $symbol $branch ]($style)"
+
+[git_status]
+style  = "bg:lavender fg:crust"
+format = "[($all_status$ahead_behind )]($style)"
+
+[nodejs]
+symbol = ""
+style  = "bg:teal fg:crust"
+format = "[ $symbol ($version) ]($style)"
+
+[python]
+symbol = ""
+style  = "bg:teal fg:crust"
+format = "[ $symbol ($version) ]($style)"
+
+[rust]
+symbol = ""
+style  = "bg:teal fg:crust"
+format = "[ $symbol ($version) ]($style)"
+
+[golang]
+symbol = ""
+style  = "bg:teal fg:crust"
+format = "[ $symbol ($version) ]($style)"
+
+[docker_context]
+symbol = ""
+style  = "bg:teal fg:crust"
+format = "[ $symbol $context ]($style)"
+
+[cmd_duration]
+min_time = 2000
+style    = "bg:surface0 fg:text"
+format   = "[ \U000F051F $duration ]($style)"
+
+[character]
+success_symbol = "[❯](bold pink)"
+error_symbol   = "[❯](bold red)"
+vimcmd_symbol  = "[❮](bold green)"

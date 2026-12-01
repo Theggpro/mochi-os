@@ -1,0 +1,11 @@
+# Garde le nom « Mochi OS » après les mises à jour du paquet filesystem
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+
+[Action]
+Description = Mochi OS : restauration de /etc/os-release...
+When = PostTransaction
+Exec = /usr/bin/sh -c "rm -f /etc/os-release && cp /usr/share/mochi-os/branding/os-release /etc/os-release"

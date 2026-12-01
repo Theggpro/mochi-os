@@ -1,0 +1,54 @@
+# Construit l'ISO de Mochi OS sur les serveurs de GitHub.
+# Onglet « Actions » → « Construire l'ISO » → « Run workflow ».
+# L'ISO est ensuite téléchargeable en bas de la page du run (section Artifacts).
+name: Construire l'ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["README.md", "preview.html"]
+
+# Un nouvel envoi annule la construction précédente encore en cours
+concurrency:
+  group: iso-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Libérer de la place sur la machine
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          df -h /
+
+      - name: Construire l'ISO dans un conteneur Arch Linux
+        run: |
+          docker run --rm --privileged \
+            -v "$PWD:/mochi" -v /mnt:/build \
+            -e MOCHI_WORK=/build/work -e MOCHI_OUT=/mochi/out \
+            archlinux:latest bash /mochi/build.sh
+
+      - name: Publier l'ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: mochi-os-iso
+          path: |
+            out/*.iso
+            out/*.sha256
+          compression-level: 0
+          retention-days: 14
+
+      - name: Attacher l'ISO à la release (pour les tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            out/*.iso
+            out/*.sha256

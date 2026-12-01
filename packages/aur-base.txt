@@ -1,0 +1,3 @@
+# Paquets AUR de base (installés avec yay)
+papirus-folders
+catppuccin-cursors-mocha

@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# ╭──────────────────────────────────────╮
+# │  mochi — le petit outil de Mochi OS  │
+# ╰──────────────────────────────────────╯
+set -uo pipefail
+
+PINK=$'\e[38;2;245;194;231m'
+GREEN=$'\e[38;2;166;227;161m'
+YELLOW=$'\e[38;2;249;226;175m'
+BOLD=$'\e[1m'
+RESET=$'\e[0m'
+
+WALL="$HOME/.local/share/wallpapers/mochi.png"
+[[ -f "$WALL" ]] || WALL="$HOME/.local/share/wallpapers/mochi.svg"
+ICON="$HOME/.local/share/icons/mochi.svg"
+AUTOSTART="$HOME/.config/autostart/mochi-premier-demarrage.desktop"
+
+say()  { printf '%s\n' "${PINK}◆${RESET} $*"; }
+ok()   { printf '%s\n' "${GREEN}✓${RESET} $*"; }
+warn() { printf '%s\n' "${YELLOW}!${RESET} $*"; }
+
+usage() {
+  cat <<EOF
+${PINK}${BOLD}mochi${RESET} — le petit outil de Mochi OS
+
+  mochi theme     réapplique le thème Mochi (couleurs, icônes, fond d'écran…)
+  mochi maj       met tout à jour (pacman + AUR + flatpak)
+  mochi info      affiche la fiche du système
+  mochi aide      affiche cette aide
+EOF
+}
+
+theme() {
+  local first=0
+  [[ "${1:-}" == --premier-demarrage ]] && first=1
+
+  local KW QDBUS
+  KW="$(command -v kwriteconfig6 || command -v kwriteconfig5 || true)"
+  QDBUS="$(command -v qdbus6 || command -v qdbus || true)"
+  if [[ -z "$KW" ]] || ! command -v plasma-apply-colorscheme >/dev/null; then
+    warn "Les outils de KDE Plasma sont introuvables. Lance cette commande depuis une session Plasma."
+    return 1
+  fi
+
+  # Au premier démarrage, on attend que le bureau soit bien chargé
+  if (( first )); then
+    for _ in $(seq 1 30); do pgrep -x plasmashell >/dev/null && break; sleep 1; done
+    sleep 4
+  fi
+
+  # Base Breeze sombre, puis couleurs Mochi par-dessus
+  plasma-apply-lookandfeel -a org.kde.breezedark.desktop >/dev/null 2>&1 || true
+  plasma-apply-colorscheme MochiOS >/dev/null 2>&1 || true
+  plasma-apply-cursortheme catppuccin-mocha-pink-cursors >/dev/null 2>&1 || true
+
+  # Icônes Papirus
+  if [[ -x /usr/lib/plasma-changeicons ]]; then
+    /usr/lib/plasma-changeicons Papirus-Dark >/dev/null 2>&1 || true
+  else
+    "$KW" --file kdeglobals --group Icons --key Theme Papirus-Dark
+  fi
+
+  # Polices
+  "$KW" --file kdeglobals --group General --key font            "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  "$KW" --file kdeglobals --group General --key menuFont        "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  "$KW" --file kdeglobals --group General --key toolBarFont     "Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  "$KW" --file kdeglobals --group General --key smallestReadableFont "Inter,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  "$KW" --file kdeglobals --group WM      --key activeFont      "Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1"
+  "$KW" --file kdeglobals --group General --key fixed           "JetBrainsMono Nerd Font,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+
+  # kitty comme terminal par défaut
+  "$KW" --file kdeglobals --group General --key TerminalApplication kitty
+  "$KW" --file kdeglobals --group General --key TerminalService kitty.desktop
+
+  # Animations douces
+  "$KW" --file kwinrc --group Plugins --key wobblywindowsEnabled true
+  "$KW" --file kwinrc --group Plugins --key magiclampEnabled true
+  "$KW" --file kwinrc --group Plugins --key blurEnabled true
+  "$KW" --file kwinrc --group Effect-blur --key BlurStrength 8
+  "$KW" --file kwinrc --group Effect-wobblywindows --key Drag 85
+  "$KW" --file kwinrc --group Effect-wobblywindows --key Stiffness 10
+
+  # Fond d'écran du bureau et de l'écran de verrouillage
+  if [[ -f "$WALL" ]]; then
+    plasma-apply-wallpaperimage "$WALL" >/dev/null 2>&1 || true
+    "$KW" --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image \
+          --group General --key Image "file://$WALL"
+  fi
+
+  # Logo mochi dans le menu des applications
+  if [[ -n "$QDBUS" && -f "$ICON" ]]; then
+    "$QDBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
+      panels().forEach(function (p) {
+        p.widgets('org.kde.plasma.kickoff').forEach(function (w) {
+          w.currentConfigGroup = ['General'];
+          w.writeConfig('icon', '$ICON');
+        });
+      });" >/dev/null 2>&1 || true
+  fi
+
+  # Recharger KWin
+  [[ -n "$QDBUS" ]] && "$QDBUS" org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+
+  if (( first )); then
+    rm -f "$AUTOSTART"
+    command -v notify-send >/dev/null && \
+      notify-send -i "$ICON" "Bienvenue sur Mochi OS" "Ton bureau est tout doux maintenant 🍡"
+  fi
+  ok "Thème Mochi appliqué"
+}
+
+maj() {
+  say "Mise à jour des paquets…"
+  if command -v yay >/dev/null; then yay -Syu; else sudo pacman -Syu; fi
+  if command -v flatpak >/dev/null; then
+    say "Mise à jour des flatpaks…"
+    flatpak update -y
+  fi
+  ok "Tout est à jour"
+}
+
+cmd="${1:-aide}"
+shift || true
+case "$cmd" in
+  theme|thème)          theme "$@" ;;
+  maj|update)           maj ;;
+  info|fetch)           fastfetch ;;
+  aide|help|-h|--help)  usage ;;
+  *) warn "Commande inconnue : $cmd"; usage; exit 1 ;;
+esac

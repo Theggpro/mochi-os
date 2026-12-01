@@ -1,0 +1,14 @@
+# Paquets gaming Mochi OS (dépôts officiels, multilib activé par le script)
+steam
+gamemode
+lib32-gamemode
+mangohud
+lib32-mangohud
+gamescope
+lutris
+wine-staging
+winetricks
+discord
+vulkan-icd-loader
+lib32-vulkan-icd-loader
+lib32-pipewire

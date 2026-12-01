@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3840 2160" width="3840" height="2160">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e1e2e"/>
+      <stop offset="0.65" stop-color="#262338"/>
+      <stop offset="1" stop-color="#2e2640"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="140"/>
+    </filter>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="30"/>
+    </filter>
+    <radialGradient id="mochiPink" cx="0.38" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#fff4fa"/>
+      <stop offset="0.55" stop-color="#fbd9ee"/>
+      <stop offset="1" stop-color="#f5c2e7"/>
+    </radialGradient>
+    <radialGradient id="mochiMauve" cx="0.38" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#f1e6ff"/>
+      <stop offset="1" stop-color="#cba6f7"/>
+    </radialGradient>
+    <radialGradient id="mochiMatcha" cx="0.38" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#e9fbe6"/>
+      <stop offset="1" stop-color="#a6e3a1"/>
+    </radialGradient>
+    <path id="body" d="M -420,60 C -420,-200 -220,-300 0,-300 C 220,-300 420,-200 420,60 C 420,200 260,240 0,240 C -260,240 -420,200 -420,60 Z"/>
+    <g id="sparkle">
+      <path d="M 0,-26 C 4,-6 6,-4 26,0 C 6,4 4,6 0,26 C -4,6 -6,4 -26,0 C -6,-4 -4,-6 0,-26 Z"/>
+    </g>
+  </defs>
+
+  <!-- ciel -->
+  <rect width="3840" height="2160" fill="url(#sky)"/>
+
+  <!-- halos pastel -->
+  <g filter="url(#soft)">
+    <circle cx="640" cy="460" r="560" fill="#f5c2e7" opacity="0.16"/>
+    <circle cx="3260" cy="1760" r="680" fill="#cba6f7" opacity="0.14"/>
+    <circle cx="3300" cy="380" r="320" fill="#fab387" opacity="0.08"/>
+    <circle cx="1920" cy="1350" r="760" fill="#f5c2e7" opacity="0.07"/>
+  </g>
+
+  <!-- petites étoiles -->
+  <g fill="#b4befe">
+    <circle cx="420" cy="1180" r="4" opacity="0.5"/>
+    <circle cx="880" cy="260" r="3" opacity="0.6"/>
+    <circle cx="1240" cy="620" r="5" opacity="0.4"/>
+    <circle cx="1560" cy="210" r="3" opacity="0.5"/>
+    <circle cx="2280" cy="340" r="4" opacity="0.55"/>
+    <circle cx="2620" cy="720" r="3" opacity="0.4"/>
+    <circle cx="2960" cy="1040" r="5" opacity="0.35"/>
+    <circle cx="3520" cy="860" r="3" opacity="0.5"/>
+    <circle cx="3640" cy="1420" r="4" opacity="0.4"/>
+    <circle cx="260" cy="1720" r="3" opacity="0.45"/>
+    <circle cx="760" cy="1940" r="4" opacity="0.3"/>
+    <circle cx="3100" cy="1980" r="3" opacity="0.35"/>
+    <circle cx="1960" cy="520" r="3" opacity="0.45"/>
+    <circle cx="560" cy="820" r="3" opacity="0.35"/>
+  </g>
+  <g fill="#f5c2e7">
+    <use href="#sparkle" transform="translate(1180,380) scale(1.2)" opacity="0.7"/>
+    <use href="#sparkle" transform="translate(2720,520) scale(0.9)" opacity="0.6"/>
+    <use href="#sparkle" transform="translate(3380,1180) scale(1.4)" opacity="0.5"/>
+    <use href="#sparkle" transform="translate(520,1460) scale(1)" opacity="0.5"/>
+  </g>
+  <g fill="#f9e2af">
+    <use href="#sparkle" transform="translate(2420,250) scale(0.7)" opacity="0.6"/>
+    <use href="#sparkle" transform="translate(960,1640) scale(0.8)" opacity="0.4"/>
+  </g>
+
+  <!-- ombres au sol -->
+  <g filter="url(#shadow)" fill="#11111b" opacity="0.55">
+    <ellipse cx="1920" cy="1460" rx="430" ry="50"/>
+    <ellipse cx="1390" cy="1475" rx="210" ry="28"/>
+    <ellipse cx="2450" cy="1475" rx="210" ry="28"/>
+  </g>
+
+  <!-- mochi lavande (gauche) -->
+  <g transform="translate(1390,1352) scale(0.48)">
+    <use href="#body" fill="url(#mochiMauve)"/>
+    <ellipse cx="-170" cy="-150" rx="90" ry="40" fill="#ffffff" opacity="0.45" transform="rotate(-20 -170 -150)"/>
+    <ellipse cx="-110" cy="10" rx="26" ry="32" fill="#313244"/>
+    <ellipse cx="110" cy="10" rx="26" ry="32" fill="#313244"/>
+    <circle cx="-100" cy="-2" r="8" fill="#ffffff"/>
+    <circle cx="120" cy="-2" r="8" fill="#ffffff"/>
+    <ellipse cx="-200" cy="70" rx="55" ry="26" fill="#f38ba8" opacity="0.45"/>
+    <ellipse cx="200" cy="70" rx="55" ry="26" fill="#f38ba8" opacity="0.45"/>
+    <path d="M -20,60 Q 0,80 20,60" stroke="#313244" stroke-width="10" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- mochi matcha (droite) -->
+  <g transform="translate(2450,1352) scale(0.48)">
+    <use href="#body" fill="url(#mochiMatcha)"/>
+    <ellipse cx="-170" cy="-150" rx="90" ry="40" fill="#ffffff" opacity="0.45" transform="rotate(-20 -170 -150)"/>
+    <path d="M -140,10 Q -110,-20 -80,10" stroke="#313244" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <path d="M 80,10 Q 110,-20 140,10" stroke="#313244" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <ellipse cx="-200" cy="70" rx="55" ry="26" fill="#f38ba8" opacity="0.4"/>
+    <ellipse cx="200" cy="70" rx="55" ry="26" fill="#f38ba8" opacity="0.4"/>
+    <path d="M -20,60 Q 0,80 20,60" stroke="#313244" stroke-width="10" fill="none" stroke-linecap="round"/>
+  </g>
+
+  <!-- mochi rose (centre) -->
+  <g transform="translate(1920,1230)">
+    <use href="#body" fill="url(#mochiPink)"/>
+    <ellipse cx="-180" cy="-160" rx="100" ry="44" fill="#ffffff" opacity="0.55" transform="rotate(-20 -180 -160)"/>
+    <ellipse cx="-120" cy="0" rx="28" ry="34" fill="#313244"/>
+    <ellipse cx="120" cy="0" rx="28" ry="34" fill="#313244"/>
+    <circle cx="-110" cy="-12" r="9" fill="#ffffff"/>
+    <circle cx="130" cy="-12" r="9" fill="#ffffff"/>
+    <ellipse cx="-215" cy="66" rx="60" ry="28" fill="#f38ba8" opacity="0.5"/>
+    <ellipse cx="215" cy="66" rx="60" ry="28" fill="#f38ba8" opacity="0.5"/>
+    <path d="M -40,52 Q -20,78 0,52 Q 20,78 40,52" stroke="#313244" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- petite feuille de sakura -->
+    <path d="M 60,-290 C 110,-360 190,-350 210,-300 C 160,-280 100,-270 60,-290 Z" fill="#a6e3a1" opacity="0.9"/>
+    <path d="M 60,-290 C 120,-300 170,-305 210,-300" stroke="#40a02b" stroke-width="4" fill="none" opacity="0.5"/>
+  </g>
+
+  <!-- signature -->
+  <text x="1920" y="1700" text-anchor="middle" font-family="Inter, 'Noto Sans', sans-serif" font-size="64" font-weight="500" letter-spacing="28" fill="#cba6f7" opacity="0.35">mochi</text>
+</svg>

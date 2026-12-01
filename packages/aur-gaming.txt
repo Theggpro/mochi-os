@@ -1,0 +1,3 @@
+# Paquets AUR gaming
+heroic-games-launcher-bin
+protonup-qt

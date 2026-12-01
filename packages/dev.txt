@@ -1,0 +1,15 @@
+# Paquets dev Mochi OS (dépôts officiels)
+neovim
+github-cli
+lazygit
+jq
+nodejs
+npm
+python
+python-pip
+python-pipx
+rustup
+go
+docker
+docker-compose
+docker-buildx
