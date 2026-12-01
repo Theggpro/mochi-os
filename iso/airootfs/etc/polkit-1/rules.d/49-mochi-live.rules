@@ -1,6 +1,0 @@
-// Session live : l'utilisateur mochi peut tout faire sans mot de passe
-polkit.addRule(function (action, subject) {
-    if (subject.isInGroup("wheel")) {
-        return polkit.Result.YES;
-    }
-});

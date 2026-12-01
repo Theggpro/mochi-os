@@ -1,10 +1,12 @@
-# Paquets de la session live de Mochi OS.
-# Le système installé, lui, reçoit tout le reste (gaming, dev…) via install.sh.
+# Paquets de la clé d'installation Mochi OS.
+# La clé ne contient que l'installeur : le bureau, les pilotes NVIDIA, le gaming
+# et le dev sont téléchargés et installés directement sur le PC (via install.sh).
 
 # — Base (indispensable pour démarrer l'ISO) —
 base
 linux
 linux-firmware
+linux-firmware-marvell
 mkinitcpio
 mkinitcpio-archiso
 syslinux
@@ -12,7 +14,7 @@ memtest86+
 memtest86+-efi
 amd-ucode
 intel-ucode
-sof-firmware
+terminus-font
 sudo
 nano
 less
@@ -37,61 +39,9 @@ git
 curl
 rsync
 
-# — Réseau —
+# — Réseau (câble et wifi) —
 networkmanager
 wpa_supplicant
-bluez
-bluez-utils
-
-# — Pilotes graphiques —
-mesa
-vulkan-radeon
-vulkan-intel
-nvidia-open
-nvidia-utils
-libva-nvidia-driver
-egl-wayland
-virtualbox-guest-utils
-
-# — Bureau KDE Plasma —
-plasma-desktop
-plasma-nm
-plasma-pa
-powerdevil
-bluedevil
-kscreen
-kde-gtk-config
-breeze-gtk
-xdg-desktop-portal-kde
-sddm
-sddm-kcm
-plasma-systemmonitor
-dolphin
-kitty
-firefox
-ark
-spectacle
-gwenview
-kate
-partitionmanager
-qt6-tools
-libnotify
-pipewire
-pipewire-pulse
-pipewire-alsa
-wireplumber
-
-# — Shell & thème Mochi —
-fish
-starship
-fastfetch
-eza
-bat
-fzf
-zoxide
-btop
-papirus-icon-theme
-inter-font
-ttf-jetbrains-mono-nerd
-noto-fonts
-noto-fonts-emoji
+iw
+wireless-regdb
+usb_modeswitch

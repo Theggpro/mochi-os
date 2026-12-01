@@ -3,10 +3,10 @@
 Operation = Install
 Operation = Upgrade
 Type = Package
-Target = sddm
+Target = networkmanager
 
 [Action]
-Description = Mochi OS : réglages de la session live...
+Description = Mochi OS : réglages de la clé d'installation...
 When = PostTransaction
 Depends = systemd
 Depends = bash

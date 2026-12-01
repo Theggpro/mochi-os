@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Installer Mochi OS
-Comment=Installer Mochi OS sur ce PC
-Icon=/usr/share/icons/hicolor/scalable/apps/mochi.svg
-Exec=kitty --title "Installeur Mochi OS" sudo /usr/local/bin/mochi-installer
-Terminal=false
-Categories=System;

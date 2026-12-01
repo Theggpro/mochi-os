@@ -31,32 +31,17 @@ say "Assemblage du profil Mochi…"
 rm -rf "$WORK"
 P="$WORK/profile"
 A="$P/airootfs"
-S="$A/etc/skel"
 mkdir -p "$WORK"
 cp -r "$ROOT/iso" "$P"
 
-# Le projet complet, pour l'installeur (copié ensuite sur le disque installé)
+# Le projet complet, que l'installeur copie sur le disque puis lance (install.sh)
 mkdir -p "$A/usr/share/mochi-os"
 cp -r "$ROOT"/{install.sh,bin,config,kde,icons,wallpapers,packages,branding,README.md} "$A/usr/share/mochi-os/"
 
-# Configs Mochi pour l'utilisateur live
-install -Dm644 "$ROOT/config/kitty/kitty.conf"         "$S/.config/kitty/kitty.conf"
-install -Dm644 "$ROOT/config/fish/config.fish"         "$S/.config/fish/config.fish"
-install -Dm644 "$ROOT/config/starship.toml"            "$S/.config/starship.toml"
-install -Dm644 "$ROOT/config/fastfetch/config.jsonc"   "$S/.config/fastfetch/config.jsonc"
-install -Dm644 "$ROOT/config/fastfetch/mochi.txt"      "$S/.config/fastfetch/mochi.txt"
-install -Dm644 "$ROOT/config/MangoHud/MangoHud.conf"   "$S/.config/MangoHud/MangoHud.conf"
-install -Dm644 "$ROOT/kde/MochiOS.colors"              "$S/.local/share/color-schemes/MochiOS.colors"
-install -Dm644 "$ROOT/icons/mochi.svg"                 "$S/.local/share/icons/mochi.svg"
-install -Dm755 "$ROOT/bin/mochi"                       "$S/.local/bin/mochi"
-install -Dm644 "$ROOT/icons/mochi.svg"                 "$A/usr/share/icons/hicolor/scalable/apps/mochi.svg"
-
-# Images
+# Images : menu de démarrage de la clé + fond du menu GRUB du PC installé
 say "Rendu des images…"
-mkdir -p "$A/usr/share/wallpapers/mochi" "$S/.local/share/wallpapers"
-rsvg-convert -w 3840 -h 2160 "$ROOT/wallpapers/mochi.svg" -o "$A/usr/share/wallpapers/mochi/mochi.png"
+mkdir -p "$A/usr/share/wallpapers/mochi"
 rsvg-convert -w 1920 -h 1080 "$ROOT/wallpapers/mochi.svg" -o "$A/usr/share/wallpapers/mochi/mochi-1080.png"
-ln -sf /usr/share/wallpapers/mochi/mochi.png "$S/.local/share/wallpapers/mochi.png"
 rsvg-convert -w 640 -h 480 "$ROOT/branding/splash.svg" -o "$P/syslinux/splash.png"
 
 # Fins de ligne Windows → Linux (si le dossier est passé par Windows)

@@ -2,8 +2,8 @@
 
 > tout doux, base arch
 
-Mochi OS est une distribution Linux basée sur **Arch** : une ISO qui démarre sur clé USB
-(compatible **Ventoy**), un bureau live pour l'essayer, et un installeur. Bureau KDE Plasma cozy
+Mochi OS est une distribution Linux basée sur **Arch** : une clé USB d'installation
+(compatible **Ventoy**) qui installe Mochi OS sur un PC. Bureau KDE Plasma cozy
 et pastel, couleurs Catppuccin Mocha avec accent **rose**, prêt pour le **gaming** (NVIDIA)
 et le **dev**.
 
@@ -28,7 +28,7 @@ et le **dev**.
 | **Dev** | VS Code, neovim, git + GitHub CLI, lazygit, Node, Python, Rust, Go, Docker |
 | **Petit outil** | la commande `mochi` (`mochi theme`, `mochi maj`, `mochi info`) |
 
-## L'ISO Mochi OS
+## La clé d'installation
 
 ### 1. Construire l'ISO
 
@@ -37,7 +37,7 @@ L'ISO se construit sous Arch Linux. Trois façons, au choix :
 **A. Sur GitHub (rien à installer sur ton PC)**
 1. Crée un dépôt GitHub et envoie-y ce dossier
 2. Onglet **Actions** → **Construire l'ISO** → **Run workflow**
-3. Environ 30 minutes plus tard, l'ISO est en bas de la page du run, section **Artifacts**
+3. Environ 10 minutes plus tard, l'ISO est en bas de la page du run, section **Artifacts**
    (GitHub la livre dans un .zip : décompresse-le pour avoir le .iso)
 
 **B. Sur un de tes PC sous Arch Linux**
@@ -55,7 +55,9 @@ cd /mnt/c/chemin/vers/mochi-os
 bash build.sh
 ```
 
-L'ISO arrive dans `out/mochi-os-AAAA.MM.JJ-x86_64.iso` (environ 2,5 Go).
+L'ISO arrive dans `out/mochi-os-installer-AAAA.MM.JJ-x86_64.iso` (environ 1 Go).
+Elle ne contient que l'installeur : le bureau, les pilotes et les logiciels sont téléchargés
+pendant l'installation, donc le PC installé est toujours à jour.
 
 ### 2. La mettre sur une clé USB
 
@@ -67,11 +69,10 @@ L'ISO arrive dans `out/mochi-os-AAAA.MM.JJ-x86_64.iso` (environ 2,5 Go).
 ### 3. Démarrer et installer
 
 1. Démarre le PC sur la clé (touche F12, F11, F8 ou Échap selon la marque)
-2. Choisis **Mochi OS (live)**. Si l'écran reste noir, redémarre et prends
+2. Choisis **Installer Mochi OS**. Si l'écran reste noir, redémarre et prends
    **mode compatibilité graphique**
-3. Le bureau Mochi s'ouvre (clavier AZERTY), et l'installeur se lance tout seul.
-   Tu peux le fermer pour d'abord essayer, puis le relancer avec l'icône **Installer Mochi OS** du bureau
-4. Connecte-toi à internet (câble, ou icône réseau en bas à droite pour le wifi)
+3. L'installeur s'ouvre tout seul, en mode texte (clavier AZERTY). Flèches + Entrée pour choisir
+4. Internet : branche un câble, ou choisis **Me connecter au wifi** quand il le propose
 5. Réponds aux questions : disque, utilisateur, mot de passe, clavier, gaming/dev
 6. Tape `EFFACER` pour confirmer, puis attends 20 à 40 minutes
 7. Retire la clé, redémarre : c'est Mochi OS 🍡
@@ -79,12 +80,14 @@ L'ISO arrive dans `out/mochi-os-AAAA.MM.JJ-x86_64.iso` (environ 2,5 Go).
 > ⚠️ L'installeur **efface entièrement** le disque choisi. Pas de double démarrage avec Windows
 > pour l'instant. Il prend en charge les PC UEFI et les vieux PC en BIOS.
 > Le journal de l'installation est dans `/var/log/mochi-installer.log`.
+> Si tu quittes l'installeur, tu arrives sur une console : `mochi-installer` le relance,
+> `nmtui` règle le wifi, `poweroff` éteint.
 
 ### Comment c'est fait
 
 | Dossier | Rôle |
 |---|---|
-| `iso/` | profil archiso : paquets du live, menus de démarrage, utilisateur live `mochi` |
+| `iso/` | profil archiso : paquets de la clé, menus de démarrage, lancement auto de l'installeur |
 | `iso/airootfs/usr/local/bin/mochi-installer` | l'installeur (partitionne, installe la base, GRUB, puis lance `install.sh`) |
 | `branding/` | nom du système (`os-release`), image du menu de démarrage |
 | `build.sh` | assemble le profil et lance `mkarchiso` |

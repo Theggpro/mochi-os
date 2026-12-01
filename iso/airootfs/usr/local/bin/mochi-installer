@@ -19,16 +19,17 @@ export GUM_CONFIRM_PROMPT_FOREGROUND="$MAUVE" GUM_CONFIRM_SELECTED_BACKGROUND="$
 export GUM_CONFIRM_SELECTED_FOREGROUND="$CRUST" GUM_CONFIRM_UNSELECTED_FOREGROUND="$TEXT"
 export GUM_FILTER_INDICATOR_FOREGROUND="$PINK" GUM_FILTER_MATCH_FOREGROUND="$PINK"
 export GUM_FILTER_HEADER_FOREGROUND="$MAUVE"  GUM_FILTER_PROMPT_FOREGROUND="$PINK"
-export GUM_SPIN_SPINNER_FOREGROUND="$PINK"    GUM_SPIN_SPINNER="dot"
+export GUM_SPIN_SPINNER_FOREGROUND="$PINK"    GUM_SPIN_SPINNER="line"
 
 title() { gum style --foreground "$MAUVE" --bold --margin "1 0 0 0" "── $* ──"; }
 info()  { gum style --foreground "$TEXT" "  $*"; }
-good()  { gum style --foreground "$GREEN" "  ✓ $*"; }
-bad()   { gum style --foreground "$RED" "  ✗ $*"; }
+good()  { gum style --foreground "$GREEN" "  [ok] $*"; }
+bad()   { gum style --foreground "$RED" "  [!] $*"; }
 
 fail() {
   bad "$*"
   info "Le journal complet est dans $LOG"
+  info "Pour relancer l'installeur : mochi-installer"
   gum input --placeholder "Appuie sur Entrée pour fermer" >/dev/null || true
   exit 1
 }
@@ -38,12 +39,12 @@ trap 'fail "Oups, l installation a coincé (ligne $LINENO)."' ERR
 logrun() { "$@" 2>&1 | tee -a "$LOG"; }
 
 mochi_banner() {
-  gum style --foreground "$PINK" --border rounded --border-foreground "$PINK" \
+  gum style --foreground "$PINK" --border normal --border-foreground "$PINK" \
     --padding "1 4" --margin "1 2" --align center \
     "   .-~~~~~~~~~~-.   " \
     " .'              '. " \
-    "/    ●        ●    \\" \
-    "|   ~~    ω     ~~  |" \
+    "/    o        o    \\" \
+    "|   ~~    w     ~~  |" \
     "\\                  /" \
     " '-..__________..-' " \
     "" \
@@ -58,8 +59,9 @@ welcome() {
   info "Ça prend 20 à 40 minutes selon ta connexion internet."
   echo
   gum confirm "On commence l'installation ?" --affirmative "C'est parti" --negative "Plus tard" || {
-    info "Pas de souci ! Relance l'installeur depuis l'icône du bureau quand tu veux."
-    sleep 2; exit 0
+    info "Pas de souci. Pour relancer l'installeur, tape : mochi-installer"
+    info "Pour éteindre : poweroff"
+    exit 0
   }
 }
 
@@ -71,8 +73,12 @@ check_network() {
   title "Connexion internet"
   until curl -fsS --max-time 8 -o /dev/null https://archlinux.org; do
     bad "Pas d'internet."
-    info "Branche un câble réseau, ou connecte-toi au wifi avec l'icône réseau en bas à droite."
-    gum confirm "Réessayer ?" --affirmative "Réessayer" --negative "Quitter" || exit 1
+    info "Branche un câble réseau, ou connecte-toi au wifi."
+    case "$(gum choose "Me connecter au wifi" "Réessayer (câble branché)" "Quitter l'installeur")" in
+      "Me connecter au wifi") nmtui-connect || true ;;
+      "Quitter"*) exit 1 ;;
+    esac
+    sleep 2
   done
   good "Internet OK"
 }
@@ -166,7 +172,7 @@ confirm_all() {
   local extras=()
   (( WANT_GAMING )) && extras+=("gaming")
   (( WANT_DEV )) && extras+=("dev")
-  gum style --border rounded --border-foreground "$MAUVE" --padding "1 2" --margin "0 2" \
+  gum style --border normal --border-foreground "$MAUVE" --padding "1 2" --margin "0 2" \
     "Disque      : $DISK_LABEL" \
     "Démarrage   : ${BOOT_MODE^^}" \
     "Utilisateur : $USERNAME" \
@@ -175,13 +181,13 @@ confirm_all() {
     "Fuseau      : $TIMEZONE" \
     "En plus     : ${extras[*]:-rien}"
   gum style --foreground "$RED" --bold --margin "1 2" \
-    "⚠  TOUT ce qui se trouve sur $DISK va être effacé, définitivement."
+    "!!  TOUT ce qui se trouve sur $DISK va être effacé, définitivement."
   local word
   word="$(gum input --header "Pour confirmer, tape EFFACER (en majuscules)" --placeholder "EFFACER")"
   [[ "$word" == "EFFACER" ]] || { info "Annulé, rien n'a été touché."; sleep 2; exit 0; }
 }
 
-part_path() { # /dev/sda + 1 → /dev/sda1 ; /dev/nvme0n1 + 1 → /dev/nvme0n1p1
+part_path() { # /dev/sda + 1 = /dev/sda1 ; /dev/nvme0n1 + 1 = /dev/nvme0n1p1
   if [[ "$1" =~ [0-9]$ ]]; then echo "${1}p$2"; else echo "${1}$2"; fi
 }
 
@@ -320,7 +326,7 @@ install_bootloader() {
 
 install_mochi() {
   title "Bureau Mochi, pilotes et logiciels"
-  info "C'est l'étape la plus longue : va te faire un chocolat chaud ☕"
+  info "C'est l'étape la plus longue : va te faire un chocolat chaud."
   local T="$TARGET" flags=(-y)
   (( WANT_GAMING )) || flags+=(--sans-gaming)
   (( WANT_DEV )) || flags+=(--sans-dev)
@@ -351,8 +357,8 @@ finish() {
   sync
   umount -R "$TARGET" 2>/dev/null || true
   echo
-  gum style --foreground "$PINK" --border rounded --border-foreground "$PINK" --padding "1 4" --margin "1 2" --align center \
-    "✿ Mochi OS est installé ✿" "" "Retire la clé USB, puis redémarre." "Bienvenue à la maison 🍡"
+  gum style --foreground "$PINK" --border normal --border-foreground "$PINK" --padding "1 4" --margin "1 2" --align center \
+    "*  Mochi OS est installé  *" "" "Retire la clé USB, puis redémarre." "Bienvenue à la maison !"
   if gum confirm "Redémarrer maintenant ?" --affirmative "Redémarrer" --negative "Plus tard"; then
     systemctl reboot
   fi

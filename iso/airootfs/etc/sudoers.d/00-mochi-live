@@ -1,2 +1,0 @@
-# Session live : pas de mot de passe pour sudo
-mochi ALL=(ALL:ALL) NOPASSWD: ALL

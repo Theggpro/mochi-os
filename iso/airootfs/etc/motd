@@ -1,4 +1,7 @@
 
-  🍡  Bienvenue sur Mochi OS (live)
-      Pour installer : sudo mochi-installer
+  mochi os - installeur
+
+  Relancer l'installeur : mochi-installer
+  Se connecter au wifi  : nmtui
+  Eteindre / redemarrer : poweroff / reboot
 

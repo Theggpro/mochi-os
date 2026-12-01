@@ -5,9 +5,7 @@
 #  airootfs, qui ne survivent pas à un passage par Windows ou par Git.)
 set -e
 
-systemctl enable sddm.service NetworkManager.service bluetooth.service \
-                 pacman-init.service systemd-timesyncd.service
-systemctl enable vboxservice.service 2>/dev/null || true
+systemctl enable NetworkManager.service pacman-init.service systemd-timesyncd.service
 
 # Pas de montage automatique des partitions du disque dur dans la session live
 mkdir -p /etc/systemd/system-generators
