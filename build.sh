@@ -60,7 +60,7 @@ ln -sf /usr/share/wallpapers/mochi/mochi.png "$S/.local/share/wallpapers/mochi.p
 rsvg-convert -w 640 -h 480 "$ROOT/branding/splash.svg" -o "$P/syslinux/splash.png"
 
 # Fins de ligne Windows → Linux (si le dossier est passé par Windows)
-grep -rlI $'\r' "$P" 2>/dev/null | xargs -r sed -i 's/\r$//'
+{ grep -rlI $'\r' "$P" 2>/dev/null || true; } | xargs -r sed -i 's/\r$//'
 
 # ── Construction ────────────────────────────────────────────
 say "Construction de l'ISO (10 à 30 minutes)…"
